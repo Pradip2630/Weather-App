@@ -1,7 +1,7 @@
 
-async function getWeather() {
+async function getWeather(cityName) {
 
-    let city = document.getElementById("cityInput").value.trim();
+    let city = cityName || document.getElementById("cityInput").value.trim();
 
     let error = document.getElementById("error");
 
@@ -11,48 +11,41 @@ async function getWeather() {
     }
 
     try {
-
         error.innerText = "Loading...";
 
-        // Step 1: Get city coordinates
-
+        // Get city coordinates
         let cityResponse = await fetch(
             `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`
         );
 
         if (!cityResponse.ok) {
-            throw new Error("Unable to search city");
+            throw new Error("City search failed");
         }
 
         let cityData = await cityResponse.json();
 
         if (!cityData.results || cityData.results.length === 0) {
-            throw new Error("City not found");
+            throw new Error("City not found!");
         }
 
         let location = cityData.results[0];
 
-        let latitude = location.latitude;
-        let longitude = location.longitude;
-
-        // Step 2: Get weather data
-
+        // Get weather
         let weatherResponse = await fetch(
-            `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m`
+            `https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,is_day`
         );
 
         if (!weatherResponse.ok) {
-            throw new Error("Unable to fetch weather");
+            throw new Error("Weather data not available");
         }
 
         let weatherData = await weatherResponse.json();
 
         let current = weatherData.current;
 
-        // Step 3: Display data
-
+        // Display data
         document.getElementById("city").innerText =
-            location.name;
+            location.name + ", " + location.country;
 
         document.getElementById("temperature").innerText =
             current.temperature_2m + "°C";
@@ -72,16 +65,14 @@ async function getWeather() {
         error.innerText = "";
 
     }
-    catch (err) {
-
-        error.innerText = err.message;
-
+    catch (error) {
+        document.getElementById("error").innerText =
+            error.message;
     }
 }
 
 
-// Weather condition
-
+// Weather description
 function getWeatherDescription(code) {
 
     if (code === 0) return "Clear Sky";
@@ -93,12 +84,11 @@ function getWeatherDescription(code) {
     if (code <= 86) return "Snow Showers";
     if (code <= 99) return "Thunderstorm";
 
-    return "Unknown Weather";
+    return "Unknown";
 }
 
 
-// Weather icons
-
+// Weather icon
 function getWeatherIcon(code, isDay) {
 
     if (code === 0) return isDay ? "☀️" : "🌙";
@@ -112,3 +102,9 @@ function getWeatherIcon(code, isDay) {
 
     return "🌍";
 }
+
+
+// Default Pune weather on page load
+window.addEventListener("DOMContentLoaded", function () {
+    getWeather("Pune");
+});
